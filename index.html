@@ -228,6 +228,66 @@
             transform: translateY(-1px);
         }
 
+        .subtitle-format-btn, .subtitle-type-btn {
+            padding: 8px 16px;
+            border: 2px solid #e1e5e9;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .subtitle-format-btn.active, .subtitle-type-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .subtitle-format-btn:hover, .subtitle-type-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-1px);
+        }
+
+        .subtitle-languages {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+
+        .subtitle-lang-btn {
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .subtitle-lang-btn.selected {
+            border-color: #28a745;
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .subtitle-lang-btn:hover {
+            border-color: #28a745;
+            background: #e8f5e8;
+        }
+
         .quality-info {
             font-size: 12px;
             opacity: 0.8;
@@ -462,6 +522,11 @@
                     <div class="format-title">Audio (MP3)</div>
                     <div class="format-desc">Solo el audio en alta calidad</div>
                 </div>
+                <div class="format-card" data-format="subtitles">
+                    <span class="format-icon">📝</span>
+                    <div class="format-title">Subtítulos</div>
+                    <div class="format-desc">Descargar subtítulos disponibles</div>
+                </div>
             </div>
 
             <div class="quality-section" id="videoQualitySection">
@@ -474,6 +539,34 @@
             <div class="quality-section" id="audioQualitySection" style="display: none;">
                 <div class="quality-title">🎧 Seleccionar Calidad de Audio:</div>
                 <div class="quality-options" id="audioQualityOptions">
+                    <!-- Se llenarán dinámicamente -->
+                </div>
+            </div>
+
+            <div class="quality-section" id="subtitleSection" style="display: none;">
+                <div class="quality-title">📝 Seleccionar Subtítulos:</div>
+                <div class="subtitle-options" style="margin-bottom: 15px;">
+                    <div class="subtitle-format-selection" style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                        <button class="subtitle-format-btn active" data-format="separate">
+                            📁 Archivos Separados
+                        </button>
+                        <button class="subtitle-format-btn" data-format="embedded">
+                            🎬 Incrustados en Video
+                        </button>
+                    </div>
+                    <div class="subtitle-type-selection" style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                        <button class="subtitle-type-btn active" data-type="auto">
+                            🤖 Automáticos
+                        </button>
+                        <button class="subtitle-type-btn" data-type="manual">
+                            👤 Manuales
+                        </button>
+                        <button class="subtitle-type-btn" data-type="all">
+                            🌍 Todos
+                        </button>
+                    </div>
+                </div>
+                <div class="subtitle-languages" id="subtitleLanguages">
                     <!-- Se llenarán dinámicamente -->
                 </div>
             </div>
@@ -511,6 +604,9 @@
             constructor() {
                 this.selectedFormat = 'video';
                 this.selectedQuality = null;
+                this.selectedSubtitleFormat = 'separate';
+                this.selectedSubtitleType = 'auto';
+                this.selectedSubtitleLanguages = [];
                 this.videoData = null;
                 this.serverUrl = 'http://localhost:5000';
                 this.initializeEvents();
@@ -544,6 +640,44 @@
                 // Download button
                 document.getElementById('downloadBtn').addEventListener('click', () => {
                     this.downloadVideo();
+                });
+
+                // Subtitle format selection
+                document.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('subtitle-format-btn')) {
+                        document.querySelectorAll('.subtitle-format-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.selectedSubtitleFormat = e.target.dataset.format;
+                        this.updateDownloadButton();
+                    }
+                });
+
+                // Subtitle type selection
+                document.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('subtitle-type-btn')) {
+                        document.querySelectorAll('.subtitle-type-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.selectedSubtitleType = e.target.dataset.type;
+                        this.filterSubtitleLanguages();
+                    }
+                });
+
+                // Subtitle language selection
+                document.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('subtitle-lang-btn')) {
+                        e.target.classList.toggle('selected');
+                        const lang = e.target.dataset.lang;
+                        
+                        if (e.target.classList.contains('selected')) {
+                            if (!this.selectedSubtitleLanguages.includes(lang)) {
+                                this.selectedSubtitleLanguages.push(lang);
+                            }
+                        } else {
+                            this.selectedSubtitleLanguages = this.selectedSubtitleLanguages.filter(l => l !== lang);
+                        }
+                        
+                        this.updateDownloadButton();
+                    }
                 });
 
                 // URL input validation
@@ -761,6 +895,11 @@
                     audioOptions.appendChild(btn);
                 });
 
+                // Setup subtitles if available
+                if (data.subtitles) {
+                    this.setupSubtitleLanguages(data.subtitles);
+                }
+
                 // Set default selections
                 if (data.formats.video.length > 2) {
                     this.selectedQuality = data.formats.video[2].quality; // 1080p default
@@ -788,36 +927,110 @@
             updateQualitySection() {
                 const videoSection = document.getElementById('videoQualitySection');
                 const audioSection = document.getElementById('audioQualitySection');
+                const subtitleSection = document.getElementById('subtitleSection');
+                
+                // Ocultar todas las secciones primero
+                videoSection.style.display = 'none';
+                audioSection.style.display = 'none';
+                subtitleSection.style.display = 'none';
                 
                 if (this.selectedFormat === 'video') {
                     videoSection.style.display = 'block';
-                    audioSection.style.display = 'none';
-                    // Set default video quality if not set
                     if (this.videoData) {
                         const videoBtn = document.querySelector('#videoQualityOptions .quality-btn.active');
                         if (videoBtn) {
                             this.selectedQuality = videoBtn.dataset.quality;
                         }
                     }
-                } else {
-                    videoSection.style.display = 'none';
+                } else if (this.selectedFormat === 'audio') {
                     audioSection.style.display = 'block';
-                    // Set default audio quality if not set
                     if (this.videoData) {
                         const audioBtn = document.querySelector('#audioQualityOptions .quality-btn.active');
                         if (audioBtn) {
                             this.selectedQuality = audioBtn.dataset.quality;
                         }
                     }
+                } else if (this.selectedFormat === 'subtitles') {
+                    subtitleSection.style.display = 'block';
+                    this.selectedQuality = 'subtitles';
                 }
+            }
+
+            setupSubtitleLanguages(subtitles) {
+                const container = document.getElementById('subtitleLanguages');
+                container.innerHTML = '';
+                
+                if (!subtitles || subtitles.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No hay subtítulos disponibles para este video</div>';
+                    return;
+                }
+                
+                // Mostrar todos los subtítulos inicialmente
+                this.allSubtitles = subtitles;
+                this.filterSubtitleLanguages();
+            }
+
+            filterSubtitleLanguages() {
+                const container = document.getElementById('subtitleLanguages');
+                const type = this.selectedSubtitleType;
+                
+                let filteredSubs = this.allSubtitles || [];
+                
+                if (type === 'auto') {
+                    filteredSubs = filteredSubs.filter(sub => sub.auto);
+                } else if (type === 'manual') {
+                    filteredSubs = filteredSubs.filter(sub => !sub.auto);
+                }
+                // 'all' no filtra nada
+                
+                container.innerHTML = '';
+                
+                if (filteredSubs.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No hay subtítulos del tipo seleccionado</div>';
+                    return;
+                }
+                
+                filteredSubs.forEach(sub => {
+                    const btn = document.createElement('div');
+                    btn.className = 'subtitle-lang-btn';
+                    btn.dataset.lang = sub.code;
+                    
+                    const autoIcon = sub.auto ? '🤖' : '👤';
+                    btn.innerHTML = `
+                        <span>${autoIcon}</span>
+                        <div>
+                            <div style="font-weight: 500;">${sub.name}</div>
+                            <div style="font-size: 10px; opacity: 0.7;">${sub.code}</div>
+                        </div>
+                    `;
+                    
+                    // Seleccionar español por defecto
+                    if (sub.code === 'es' || sub.code === 'es-ES' || sub.code.startsWith('es')) {
+                        btn.classList.add('selected');
+                        if (!this.selectedSubtitleLanguages.includes(sub.code)) {
+                            this.selectedSubtitleLanguages.push(sub.code);
+                        }
+                    }
+                    
+                    container.appendChild(btn);
+                });
             }
 
             updateDownloadButton() {
                 const btn = document.getElementById('downloadBtn');
                 if (this.selectedFormat === 'video') {
                     btn.innerHTML = `🎥 Descargar Video ${this.selectedQuality || ''}`;
-                } else {
+                } else if (this.selectedFormat === 'audio') {
                     btn.innerHTML = `🎵 Descargar Audio ${this.selectedQuality || ''}`;
+                } else if (this.selectedFormat === 'subtitles') {
+                    const langCount = this.selectedSubtitleLanguages.length;
+                    if (langCount === 0) {
+                        btn.innerHTML = `📝 Selecciona idiomas de subtítulos`;
+                        btn.disabled = true;
+                    } else {
+                        btn.innerHTML = `📝 Descargar Subtítulos (${langCount} idiomas)`;
+                        btn.disabled = false;
+                    }
                 }
             }
 
@@ -840,16 +1053,24 @@
                     this.simulateProgress(progressFill);
 
                     // Realizar descarga
+                    const requestData = {
+                        url: document.getElementById('urlInput').value,
+                        format: this.selectedFormat,
+                        quality: this.selectedQuality
+                    };
+
+                    // Agregar parámetros de subtítulos si es necesario
+                    if (this.selectedFormat === 'subtitles') {
+                        requestData.subtitle_format = this.selectedSubtitleFormat;
+                        requestData.subtitle_languages = this.selectedSubtitleLanguages;
+                    }
+
                     const response = await fetch(`${this.serverUrl}/download`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                         },
-                        body: JSON.stringify({
-                            url: document.getElementById('urlInput').value,
-                            format: this.selectedFormat,
-                            quality: this.selectedQuality
-                        })
+                        body: JSON.stringify(requestData)
                     });
 
                     if (!response.ok) {
