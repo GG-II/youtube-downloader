@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descargador YouTube Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff0000, #cc0000);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 50px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .url-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .analyze-btn {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(40, 167, 69, 0.3);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .video-info {
+            display: none;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 25px 0;
+            border: 1px solid #dee2e6;
+        }
+
+        .video-preview {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+
+        .video-thumbnail {
+            flex-shrink: 0;
+        }
+
+        .video-thumbnail img {
+            width: 200px;
+            height: 112px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid #dee2e6;
+        }
+
+        .video-details h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+            line-height: 1.3;
+        }
+
+        .video-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .format-selection {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .format-card {
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .format-card.active {
+            border-color: #667eea;
+            background: #f8f9ff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.2);
+        }
+
+        .format-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .format-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .format-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .format-desc {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .quality-section {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .quality-title {
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1rem;
+        }
+
+        .quality-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .quality-btn {
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .quality-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .quality-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-1px);
+        }
+
+        .quality-info {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 3px;
+        }
+
+        .download-section {
+            display: none;
+            text-align: center;
+            margin-top: 25px;
+        }
+
+        .download-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .download-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .download-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            display: none;
+            width: 100%;
+            height: 6px;
+            background: #e1e5e9;
+            border-radius: 3px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            text-align: center;
+        }
+
+        .result.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .result.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .server-status {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            border: 1px solid #f5c6cb;
+        }
+
+        .setup-instructions {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 1px solid #bee5eb;
+        }
+
+        .setup-instructions h4 {
+            margin-bottom: 10px;
+        }
+
+        .setup-instructions ol {
+            margin-left: 20px;
+        }
+
+        .setup-instructions li {
+            margin: 8px 0;
+        }
+
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .format-selection {
+                grid-template-columns: 1fr;
+            }
+            
+            .video-preview {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+            
+            .video-thumbnail img {
+                width: 100%;
+                max-width: 300px;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🎬 YouTube Downloader Pro</div>
+            <div class="subtitle">Descarga videos y audio de YouTube en múltiples calidades</div>
+        </div>
+
+        <div class="server-status" id="serverStatus">
+            ⚠️ Servidor backend no detectado. Funcionando en modo demo.
+        </div>
+
+        <div class="input-section">
+            <input 
+                type="text" 
+                class="url-input" 
+                id="urlInput" 
+                placeholder="Pega aquí la URL del video de YouTube (ej: https://www.youtube.com/watch?v=...)"
+                autocomplete="off"
+            >
+            <button class="analyze-btn" id="analyzeBtn">
+                🔍 Analizar Video
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div id="loadingText">Analizando video...</div>
+        </div>
+
+        <div class="video-info" id="videoInfo">
+            <div class="video-preview">
+                <div class="video-thumbnail">
+                    <img id="videoThumbnail" src="" alt="Thumbnail">
+                </div>
+                <div class="video-details">
+                    <h3 id="videoTitle"></h3>
+                    <div class="video-meta">
+                        <div class="meta-item">
+                            <span>📺</span>
+                            <span id="videoChannel"></span>
+                        </div>
+                        <div class="meta-item">
+                            <span>⏱️</span>
+                            <span id="videoDuration"></span>
+                        </div>
+                        <div class="meta-item">
+                            <span>👀</span>
+                            <span id="videoViews"></span>
+                        </div>
+                        <div class="meta-item">
+                            <span>📅</span>
+                            <span id="videoDate"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="format-selection">
+                <div class="format-card active" data-format="video">
+                    <span class="format-icon">🎥</span>
+                    <div class="format-title">Video (MP4)</div>
+                    <div class="format-desc">Descarga video completo con audio</div>
+                </div>
+                <div class="format-card" data-format="audio">
+                    <span class="format-icon">🎵</span>
+                    <div class="format-title">Audio (MP3)</div>
+                    <div class="format-desc">Solo el audio en alta calidad</div>
+                </div>
+            </div>
+
+            <div class="quality-section" id="videoQualitySection">
+                <div class="quality-title">📹 Seleccionar Calidad de Video:</div>
+                <div class="quality-options" id="videoQualityOptions">
+                    <!-- Se llenarán dinámicamente -->
+                </div>
+            </div>
+
+            <div class="quality-section" id="audioQualitySection" style="display: none;">
+                <div class="quality-title">🎧 Seleccionar Calidad de Audio:</div>
+                <div class="quality-options" id="audioQualityOptions">
+                    <!-- Se llenarán dinámicamente -->
+                </div>
+            </div>
+
+            <div class="download-section" id="downloadSection">
+                <button class="download-btn" id="downloadBtn">
+                    ⬇️ Descargar Video
+                </button>
+                
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="result" id="result"></div>
+
+        <div class="setup-instructions">
+            <h4>🛠️ Para usar la funcionalidad completa, configura el backend:</h4>
+            <ol>
+                <li>Instala Python y pip</li>
+                <li>Instala las dependencias:</li>
+            </ol>
+            <div class="code-block">pip install yt-dlp flask flask-cors</div>
+            
+            <p>3. Crea un archivo <code>server.py</code> con el código del backend</p>
+            <p>4. Ejecuta el servidor:</p>
+            <div class="code-block">python server.py</div>
+            <p>5. El servidor correrá en <code>http://localhost:5000</code></p>
+        </div>
+    </div>
+
+    <script>
+        class YouTubeDownloaderPro {
+            constructor() {
+                this.selectedFormat = 'video';
+                this.selectedQuality = null;
+                this.videoData = null;
+                this.serverUrl = 'http://localhost:5000';
+                this.initializeEvents();
+                this.checkServerStatus();
+            }
+
+            initializeEvents() {
+                // Analyze button
+                document.getElementById('analyzeBtn').addEventListener('click', () => {
+                    this.analyzeVideo();
+                });
+
+                // Enter key support
+                document.getElementById('urlInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.analyzeVideo();
+                    }
+                });
+
+                // Format selection
+                document.querySelectorAll('.format-card').forEach(card => {
+                    card.addEventListener('click', (e) => {
+                        document.querySelectorAll('.format-card').forEach(c => c.classList.remove('active'));
+                        e.currentTarget.classList.add('active');
+                        this.selectedFormat = e.currentTarget.dataset.format;
+                        this.updateQualitySection();
+                        this.updateDownloadButton();
+                    });
+                });
+
+                // Download button
+                document.getElementById('downloadBtn').addEventListener('click', () => {
+                    this.downloadVideo();
+                });
+
+                // URL input validation
+                document.getElementById('urlInput').addEventListener('input', (e) => {
+                    this.validateURL(e.target.value);
+                });
+            }
+
+            async checkServerStatus() {
+                try {
+                    const response = await fetch(`${this.serverUrl}/status`);
+                    if (response.ok) {
+                        document.getElementById('serverStatus').style.display = 'none';
+                    }
+                } catch (error) {
+                    // Server not available - status message stays visible
+                }
+            }
+
+            validateURL(url) {
+                const youtubeRegex = /^(https?\:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+/;
+                const isValid = youtubeRegex.test(url);
+                
+                const input = document.getElementById('urlInput');
+                input.style.borderColor = url && !isValid ? '#dc3545' : '#e1e5e9';
+                
+                return isValid;
+            }
+
+            extractVideoID(url) {
+                const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+                const match = url.match(regex);
+                return match ? match[1] : null;
+            }
+
+            showLoading(show, text = 'Cargando...') {
+                document.getElementById('loading').style.display = show ? 'block' : 'none';
+                document.getElementById('loadingText').textContent = text;
+                document.getElementById('analyzeBtn').disabled = show;
+            }
+
+            showResult(message, type) {
+                const result = document.getElementById('result');
+                result.innerHTML = message;
+                result.className = `result ${type}`;
+                result.style.display = 'block';
+                
+                setTimeout(() => {
+                    result.style.display = 'none';
+                }, 8000);
+            }
+
+            async analyzeVideo() {
+                const url = document.getElementById('urlInput').value.trim();
+                
+                if (!url) {
+                    this.showResult('Por favor, ingresa una URL de YouTube', 'error');
+                    return;
+                }
+
+                if (!this.validateURL(url)) {
+                    this.showResult('URL de YouTube no válida', 'error');
+                    return;
+                }
+
+                const videoId = this.extractVideoID(url);
+                if (!videoId) {
+                    this.showResult('No se pudo extraer el ID del video', 'error');
+                    return;
+                }
+
+                try {
+                    this.showLoading(true, 'Obteniendo información del video...');
+                    document.getElementById('videoInfo').style.display = 'none';
+
+                    // Try to get real video info from server
+                    let videoData;
+                    try {
+                        console.log('Enviando request al servidor...');
+                        const response = await fetch(`${this.serverUrl}/analyze`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({ url: url })
+                        });
+                        
+                        console.log('Respuesta del servidor:', response.status);
+                        
+                        if (response.ok) {
+                            const responseData = await response.json();
+                            console.log('Datos recibidos:', responseData);
+                            
+                            if (responseData.success) {
+                                videoData = responseData;
+                                console.log('Usando datos reales del servidor');
+                            } else {
+                                throw new Error(responseData.error || 'Error del servidor');
+                            }
+                        } else {
+                            throw new Error(`Server error: ${response.status}`);
+                        }
+                    } catch (error) {
+                        console.log('Error del servidor, usando datos demo:', error.message);
+                        // Fallback to demo data if server is not available
+                        videoData = await this.getDemoVideoData(videoId);
+                        console.log('Usando datos demo');
+                    }
+
+                    // Validar que videoData tiene la estructura correcta
+                    if (!videoData || !videoData.formats) {
+                        console.error('Datos de video inválidos:', videoData);
+                        throw new Error('Datos de video inválidos');
+                    }
+
+                    this.videoData = videoData;
+                    this.displayVideoInfo(videoData);
+                    this.setupQualityOptions(videoData);
+                    
+                    document.getElementById('videoInfo').style.display = 'block';
+                    this.showResult('Video analizado correctamente. Selecciona la calidad y descarga.', 'success');
+
+                } catch (error) {
+                    console.error('Error completo:', error);
+                    this.showResult('Error al analizar el video: ' + error.message, 'error');
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+
+            async getDemoVideoData(videoId) {
+                // Simulate API delay
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                return {
+                    success: true,
+                    id: videoId,
+                    title: "Video de Ejemplo de YouTube - ID: " + videoId,
+                    channel: "Canal de Ejemplo",
+                    duration: "5:30",
+                    views: "1,234,567 visualizaciones",
+                    upload_date: "2024-01-15",
+                    thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+                    formats: {
+                        video: [
+                            { quality: '2160p', format: 'mp4', size: '~800MB', fps: 60, format_id: 'demo_2160' },
+                            { quality: '1440p', format: 'mp4', size: '~400MB', fps: 60, format_id: 'demo_1440' },
+                            { quality: '1080p', format: 'mp4', size: '~200MB', fps: 60, format_id: 'demo_1080' },
+                            { quality: '720p', format: 'mp4', size: '~100MB', fps: 30, format_id: 'demo_720' },
+                            { quality: '480p', format: 'mp4', size: '~50MB', fps: 30, format_id: 'demo_480' },
+                            { quality: '360p', format: 'mp4', size: '~25MB', fps: 30, format_id: 'demo_360' }
+                        ],
+                        audio: [
+                            { quality: '320kbps', format: 'mp3', size: '~12MB', format_id: 'demo_320' },
+                            { quality: '192kbps', format: 'mp3', size: '~8MB', format_id: 'demo_192' },
+                            { quality: '128kbps', format: 'mp3', size: '~5MB', format_id: 'demo_128' }
+                        ]
+                    }
+                };
+            }
+
+            displayVideoInfo(data) {
+                document.getElementById('videoTitle').textContent = data.title;
+                document.getElementById('videoChannel').textContent = data.channel;
+                document.getElementById('videoDuration').textContent = data.duration;
+                document.getElementById('videoViews').textContent = data.views;
+                document.getElementById('videoDate').textContent = new Date(data.upload_date).toLocaleDateString('es-ES');
+                
+                const thumbnail = document.getElementById('videoThumbnail');
+                thumbnail.src = data.thumbnail;
+                thumbnail.onerror = () => {
+                    thumbnail.src = `https://img.youtube.com/vi/${data.id}/hqdefault.jpg`;
+                };
+            }
+
+            setupQualityOptions(data) {
+                const videoOptions = document.getElementById('videoQualityOptions');
+                const audioOptions = document.getElementById('audioQualityOptions');
+                
+                videoOptions.innerHTML = '';
+                audioOptions.innerHTML = '';
+
+                // Verificar que existen los formatos
+                if (!data.formats || !data.formats.video || !data.formats.audio) {
+                    console.error('Formatos de video/audio no encontrados:', data);
+                    this.showResult('Error: No se encontraron formatos disponibles', 'error');
+                    return;
+                }
+
+                // Video quality options
+                data.formats.video.forEach((format, index) => {
+                    const btn = document.createElement('div');
+                    btn.className = `quality-btn ${index === 2 ? 'active' : ''}`;
+                    btn.dataset.quality = format.quality;
+                    btn.dataset.format = 'video';
+                    btn.innerHTML = `
+                        <div>${format.quality}</div>
+                        <div class="quality-info">${format.size}</div>
+                    `;
+                    btn.addEventListener('click', () => this.selectQuality(btn, 'video'));
+                    videoOptions.appendChild(btn);
+                });
+
+                // Audio quality options
+                data.formats.audio.forEach((format, index) => {
+                    const btn = document.createElement('div');
+                    btn.className = `quality-btn ${index === 0 ? 'active' : ''}`;
+                    btn.dataset.quality = format.quality;
+                    btn.dataset.format = 'audio';
+                    btn.innerHTML = `
+                        <div>${format.quality}</div>
+                        <div class="quality-info">${format.size}</div>
+                    `;
+                    btn.addEventListener('click', () => this.selectQuality(btn, 'audio'));
+                    audioOptions.appendChild(btn);
+                });
+
+                // Set default selections
+                if (data.formats.video.length > 2) {
+                    this.selectedQuality = data.formats.video[2].quality; // 1080p default
+                } else if (data.formats.video.length > 0) {
+                    this.selectedQuality = data.formats.video[0].quality;
+                } else {
+                    this.selectedQuality = '720p'; // fallback
+                }
+                
+                this.updateQualitySection();
+                this.updateDownloadButton();
+                document.getElementById('downloadSection').style.display = 'block';
+            }
+
+            selectQuality(btn, type) {
+                const container = type === 'video' ? 'videoQualityOptions' : 'audioQualityOptions';
+                document.querySelectorAll(`#${container} .quality-btn`).forEach(b => {
+                    b.classList.remove('active');
+                });
+                btn.classList.add('active');
+                this.selectedQuality = btn.dataset.quality;
+                this.updateDownloadButton();
+            }
+
+            updateQualitySection() {
+                const videoSection = document.getElementById('videoQualitySection');
+                const audioSection = document.getElementById('audioQualitySection');
+                
+                if (this.selectedFormat === 'video') {
+                    videoSection.style.display = 'block';
+                    audioSection.style.display = 'none';
+                    // Set default video quality if not set
+                    if (this.videoData) {
+                        const videoBtn = document.querySelector('#videoQualityOptions .quality-btn.active');
+                        if (videoBtn) {
+                            this.selectedQuality = videoBtn.dataset.quality;
+                        }
+                    }
+                } else {
+                    videoSection.style.display = 'none';
+                    audioSection.style.display = 'block';
+                    // Set default audio quality if not set
+                    if (this.videoData) {
+                        const audioBtn = document.querySelector('#audioQualityOptions .quality-btn.active');
+                        if (audioBtn) {
+                            this.selectedQuality = audioBtn.dataset.quality;
+                        }
+                    }
+                }
+            }
+
+            updateDownloadButton() {
+                const btn = document.getElementById('downloadBtn');
+                if (this.selectedFormat === 'video') {
+                    btn.innerHTML = `🎥 Descargar Video ${this.selectedQuality || ''}`;
+                } else {
+                    btn.innerHTML = `🎵 Descargar Audio ${this.selectedQuality || ''}`;
+                }
+            }
+
+            async downloadVideo() {
+                if (!this.videoData || !this.selectedQuality) {
+                    this.showResult('Por favor, analiza un video y selecciona la calidad primero', 'warning');
+                    return;
+                }
+
+                try {
+                    const btn = document.getElementById('downloadBtn');
+                    btn.disabled = true;
+                    btn.innerHTML = '⏳ Descargando...';
+                    
+                    const progressBar = document.getElementById('progressBar');
+                    const progressFill = document.getElementById('progressFill');
+                    progressBar.style.display = 'block';
+
+                    // Simular progreso mientras descarga
+                    this.simulateProgress(progressFill);
+
+                    // Realizar descarga
+                    const response = await fetch(`${this.serverUrl}/download`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            url: document.getElementById('urlInput').value,
+                            format: this.selectedFormat,
+                            quality: this.selectedQuality
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || `Server error: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        progressFill.style.width = '100%';
+                        
+                        this.showResult(
+                            `✅ ¡Descarga completada! 
+                            <br><strong>Archivo:</strong> ${result.filename}
+                            <br><strong>Guardado en:</strong> ${result.download_folder}
+                            <br><strong>Tamaño:</strong> ${Math.round(result.filesize / 1024 / 1024)}MB`, 
+                            'success'
+                        );
+                    } else {
+                        throw new Error(result.error || 'Error desconocido');
+                    }
+
+                } catch (error) {
+                    console.error('Error en descarga:', error);
+                    this.showResult('❌ Error durante la descarga: ' + error.message, 'error');
+                } finally {
+                    const btn = document.getElementById('downloadBtn');
+                    btn.disabled = false;
+                    this.updateDownloadButton();
+                    document.getElementById('progressBar').style.display = 'none';
+                }
+            }
+
+            async simulateDownload() {
+                const progressFill = document.getElementById('progressFill');
+                await this.simulateProgress(progressFill);
+                
+                // Create demo file
+                const content = `Este es un archivo de demostración del descargador de YouTube.
+Video: ${this.videoData.title}
+Formato: ${this.selectedFormat}
+Calidad: ${this.selectedQuality}
+
+Para obtener el archivo real, configura el backend siguiendo las instrucciones.`;
+                
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `DEMO_${this.videoData.title.replace(/[^a-zA-Z0-9]/g, '_')}.${this.selectedFormat === 'video' ? 'mp4' : 'mp3'}`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                this.showResult('📁 Archivo de demostración descargado. Para descargas reales, configura el backend.', 'warning');
+            }
+
+            async simulateProgress(progressFill) {
+                const steps = [0, 15, 35, 60, 80, 95, 100];
+                const btn = document.getElementById('downloadBtn');
+                
+                for (let i = 0; i < steps.length; i++) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    progressFill.style.width = steps[i] + '%';
+                    
+                    if (steps[i] === 15) btn.innerHTML = '📥 Descargando...';
+                    if (steps[i] === 60) btn.innerHTML = '🔄 Procesando...';
+                    if (steps[i] === 95) btn.innerHTML = '✅ Finalizando...';
+                }
+            }
+        }
+
+        // Initialize the downloader when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new YouTubeDownloaderPro();
+            
+            // Add entrance animation
+            const container = document.querySelector('.container');
+            container.style.opacity = '0';
+            container.style.transform = 'translateY(30px)';
+            
+            setTimeout(() => {
+                container.style.transition = 'all 0.8s ease';
+                container.style.opacity = '1';
+                container.style.transform = 'translateY(0)';
+            }, 100);
+        });
+    </script>
+</body>
+</html>
